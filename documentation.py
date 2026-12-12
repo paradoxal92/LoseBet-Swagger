@@ -93,7 +93,7 @@ def specification():
     add("GET", "/me/bets/{id}", bets, "Моя ставка", bet, "user", errors=(400, 404))
     add("POST", "/admin/categories", admin, "Добавить категорию", obj(id=identifier), "admin",
         obj(name=field("string", "Футбол", maxLength=80)), 201, (409,))
-    add("POST", "/admin/events", admin, "Создать событие", obj(id=identifier), "admin", event_input, 201, (404,))
+    add("POST", "/admin/events", admin, "Создать событие", obj(id=identifier), "admin", event_input, 201, (404, 409), "Повторное создание события с теми же командами, категорией и временем начала запрещено.")
     add("PUT", "/admin/events/{id}/odds", admin, "Установить коэффициент", obj(price=price), "admin",
         obj(outcome=choice, price={"description": "От 1.01 до 100.00",
                                   "oneOf": [field("number", 2.25), field("string", "2.25")],

@@ -128,6 +128,12 @@ def add_event(r):
         raise Problem("Укажите разные команды и будущее время начала")
     category = positive_id(data.get("category_id"))
     one(r.db.execute("SELECT id FROM categories WHERE id=?", (category,)))
+    existing = r.db.execute(
+        "SELECT home,away FROM events WHERE category_id=? AND starts_at=?",
+        (category, start))
+    for item in existing:
+        if item["home"].casefold() == home.casefold() and item["away"].casefold() == away.casefold():
+            raise Problem("Спортивное событие уже существует", 409)
     cursor = r.db.execute("INSERT INTO events(category_id,home,away,starts_at) VALUES(?,?,?,?)", (category, home, away, start))
     return Response({"id": cursor.lastrowid}, status=201)
 
