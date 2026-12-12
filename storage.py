@@ -47,8 +47,8 @@ def account(db, data, role="user"):
     password = data.get("password")
     if not isinstance(password, str) or not 10 <= len(password) <= 128:
         raise Problem("Длина пароля от 10 до 128 символов")
-    if password.isspace():
-        raise Problem("Пароль не может состоять только из пробельных символов")
+    if not any(c.isalpha() for c in password) or not any(c.isdecimal() for c in password):
+        raise Problem("Пароль должен содержать хотя бы одну букву и одну цифру")
     salt = secrets.token_bytes(16)
     return db.execute("INSERT INTO users(login,salt,digest,role) VALUES(?,?,?,?)",
                       (login, salt, digest(password, salt), role)).lastrowid

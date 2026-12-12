@@ -29,7 +29,7 @@ def specification():
     choice = field("string", "home", "home — хозяева, draw — ничья, away — гости",
                    enum=["home", "draw", "away"])
     login = field("string", "student", "Логин", maxLength=40)
-    credentials = obj(login=login, password=field("string", "student-pass-123", "Пароль", minLength=10, maxLength=128))
+    credentials = obj(login=login, password=field("string", "student-pass-123", "При регистрации требуется хотя бы одна буква и одна цифра", minLength=10, maxLength=128))
     profile = obj(id=identifier, login=login, role=field("string", "user", enum=["user", "admin"]), balance=money)
     category = obj(id=identifier, name=field("string", "Футбол"))
     event_input = obj(category_id=identifier, home=field("string", "Томь"), away=field("string", "Омск"),
