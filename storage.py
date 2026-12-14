@@ -20,6 +20,10 @@ def initialize(path):
                 id INTEGER PRIMARY KEY, login TEXT UNIQUE COLLATE NOCASE NOT NULL,
                 salt BLOB NOT NULL, digest BLOB NOT NULL, role TEXT NOT NULL,
                 balance INTEGER DEFAULT 0 CHECK(balance >= 0));
+            CREATE TABLE IF NOT EXISTS login_failures(
+                login TEXT COLLATE NOCASE NOT NULL, expires INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS failures_login ON login_failures(login);
+            CREATE INDEX IF NOT EXISTS failures_expiry ON login_failures(expires);
             CREATE TABLE IF NOT EXISTS sessions(
                 token TEXT PRIMARY KEY, user_id INTEGER REFERENCES users, expires INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE);

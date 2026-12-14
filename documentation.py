@@ -67,7 +67,8 @@ def specification():
             codes.update([400, 413, 415])
         messages = {400: "Некорректные данные", 401: "Требуется вход или токен недействителен",
                     403: "Недостаточно прав", 404: "Запись не найдена", 409: "Конфликт данных",
-                    413: "Слишком большой запрос", 415: "Требуется application/json"}
+                    413: "Слишком большой запрос", 415: "Требуется application/json",
+                    429: "Слишком много попыток входа. Повторите позже"}
         for code in sorted(codes):
             operation["responses"][str(code)] = {"description": messages[code],
                 "content": content(obj(error=field("string", messages[code])))}
@@ -76,7 +77,8 @@ def specification():
     auth, personal, catalog, bets, admin = "Аутентификация", "Профиль и баланс", "Спортивные события", "Ставки", "Администрирование"
     add("POST", "/auth/register", auth, "Регистрация", obj(id=identifier), body=credentials, status=201, errors=(409,))
     add("POST", "/auth/login", auth, "Вход и получение токена", obj(token=field("string", "session-token")), body=credentials,
-        errors=(401,), description="Скопируйте значение token и вставьте его в Authorize без префикса Bearer.")
+        errors=(401, 429), description="Скопируйте значение token и вставьте его в Authorize без префикса Bearer. "
+        "После пяти ошибок за 5 минут вход по этому логину ограничивается на 5 минут. Успешный вход сбрасывает счётчик.")
     add("POST", "/auth/logout", auth, "Выход", obj(ok=field("boolean", True)), "user", description="Отзывает текущий токен.")
     add("GET", "/me", personal, "Мой профиль", profile, "user")
     add("GET", "/me/balance", personal, "Мой баланс", obj(balance=money), "user")

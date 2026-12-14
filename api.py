@@ -9,6 +9,8 @@ from server import Response, Router
 from storage import account, digest, movement, one, rows
 
 routes = Router()
+LOGIN_LIMIT = 5
+LOGIN_TIMEOUT = 300
 
 
 def token_hash(token):
@@ -42,12 +44,21 @@ def register(r):
 def login(r):
     name = label(r.data, "login", 40)
     password = r.data.get("password")
-    if not isinstance(password, str) or len(password) > 128:
-        raise Problem("Неверные данные входа", 401)
+    now = int(time.time())
+    r.db.execute("DELETE FROM login_failures WHERE expires<=?", (now,))
+    failures = r.db.execute("SELECT COUNT(*) FROM login_failures WHERE login=?", (name,)).fetchone()[0]
+    if failures >= LOGIN_LIMIT:
+        return Response({"error": "Слишком много попыток входа. Повторите позже"}, 429)
     row = r.db.execute("SELECT * FROM users WHERE login=?", (name,)).fetchone()
-    check = digest(password, row["salt"] if row else bytes(16))
-    if not row or not hmac.compare_digest(row["digest"], check):
-        raise Problem("Неверные данные входа", 401)
+    valid = isinstance(password, str) and len(password) <= 128
+    check = digest(password if valid else "", row["salt"] if row else bytes(16))
+    if not valid or not row or not hmac.compare_digest(row["digest"], check):
+        expires = now + LOGIN_TIMEOUT
+        r.db.execute("INSERT INTO login_failures(login,expires) VALUES(?,?)", (name, expires))
+        if failures + 1 >= LOGIN_LIMIT:
+            r.db.execute("UPDATE login_failures SET expires=? WHERE login=?", (expires, name))
+        return Response({"error": "Неверные данные входа"}, 401)
+    r.db.execute("DELETE FROM login_failures WHERE login=?", (name,))
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     r.db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
