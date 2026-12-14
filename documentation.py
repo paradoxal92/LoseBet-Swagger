@@ -88,9 +88,12 @@ def specification():
     add("GET", "/events", catalog, "Список событий", array(event), errors=(400,))
     add("GET", "/events/{id}", catalog, "Карточка события", event, errors=(400, 404))
     add("GET", "/events/{id}/odds", catalog, "Коэффициенты события", array(obj(outcome=choice, price=price)), errors=(400, 404))
+    operation_id = field("string", "bet-001", "Новый идентификатор для каждой ставки", minLength=1, maxLength=64)
     add("POST", "/bets", bets, "Оформить ставку", obj(id=identifier, price=price), "user",
-        obj(event_id=identifier, outcome=choice, amount=amount), 201, (404, 409),
-        "Ставка принимается до начала события при достаточном балансе. Коэффициент фиксируется.")
+        obj(event_id=identifier, outcome=choice, amount=amount, operation_id=operation_id), 201, (404, 409),
+        "Ставка принимается до начала события при достаточном балансе. Коэффициент фиксируется. "
+        "При повторе запроса сохраните operation_id, чтобы получить исходный ответ без нового списания. "
+        "Изменение события, исхода или суммы с тем же operation_id вернёт 409.")
     add("GET", "/me/bets", bets, "Мои ставки", array(bet), "user")
     add("GET", "/me/bets/{id}", bets, "Моя ставка", bet, "user", errors=(400, 404))
     add("POST", "/admin/categories", admin, "Добавить категорию", obj(id=identifier), "admin",

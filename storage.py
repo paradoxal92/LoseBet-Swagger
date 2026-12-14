@@ -36,6 +36,10 @@ def initialize(path):
             CREATE TABLE IF NOT EXISTS bets(
                 id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users, event_id INTEGER REFERENCES events,
                 outcome TEXT, price INTEGER, stake INTEGER, status TEXT DEFAULT 'pending', paid INTEGER DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS bet_requests(
+                user_id INTEGER NOT NULL REFERENCES users, operation_id TEXT NOT NULL,
+                bet_id INTEGER NOT NULL UNIQUE REFERENCES bets,
+                PRIMARY KEY(user_id, operation_id));
             CREATE TABLE IF NOT EXISTS movements(
                 id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users, amount INTEGER, reason TEXT,
                 bet_id INTEGER REFERENCES bets);
