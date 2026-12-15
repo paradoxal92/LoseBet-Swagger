@@ -78,7 +78,7 @@ def specification():
     add("POST", "/auth/register", auth, "Регистрация", obj(id=identifier), body=credentials, status=201, errors=(409,))
     add("POST", "/auth/login", auth, "Вход и получение токена", obj(token=field("string", "session-token")), body=credentials,
         errors=(401, 429), description="Скопируйте значение token и вставьте его в Authorize без префикса Bearer. "
-        "После пяти ошибок за 5 минут вход по этому логину ограничивается на 5 минут. Успешный вход сбрасывает счётчик.")
+        "После пяти ошибок за 5 минут для одного логина с одного IP вход с этого адреса ограничивается на 5 минут. Успешный вход сбрасывает счетчик для этой пары.")
     add("POST", "/auth/logout", auth, "Выход", obj(ok=field("boolean", True)), "user", description="Отзывает текущий токен.")
     add("GET", "/me", personal, "Мой профиль", profile, "user")
     add("GET", "/me/balance", personal, "Мой баланс", obj(balance=money), "user")

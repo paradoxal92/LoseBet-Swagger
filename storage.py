@@ -21,8 +21,8 @@ def initialize(path):
                 salt BLOB NOT NULL, digest BLOB NOT NULL, role TEXT NOT NULL,
                 balance INTEGER DEFAULT 0 CHECK(balance >= 0));
             CREATE TABLE IF NOT EXISTS login_failures(
-                login TEXT COLLATE NOCASE NOT NULL, expires INTEGER NOT NULL);
-            CREATE INDEX IF NOT EXISTS failures_login ON login_failures(login);
+                login TEXT COLLATE NOCASE NOT NULL, client_ip TEXT NOT NULL, expires INTEGER NOT NULL);
+
             CREATE INDEX IF NOT EXISTS failures_expiry ON login_failures(expires);
             CREATE TABLE IF NOT EXISTS sessions(
                 token TEXT PRIMARY KEY, user_id INTEGER REFERENCES users, expires INTEGER NOT NULL);
@@ -44,6 +44,10 @@ def initialize(path):
                 id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users, amount INTEGER, reason TEXT,
                 bet_id INTEGER REFERENCES bets);
         """)
+        columns = db.execute("PRAGMA table_info(login_failures)")
+        if not any(column["name"] == "client_ip" for column in columns):
+            db.execute("ALTER TABLE login_failures ADD COLUMN client_ip TEXT NOT NULL DEFAULT 'unknown'")
+        db.execute("CREATE INDEX IF NOT EXISTS failures_source ON login_failures(login, client_ip)")
 
 
 def digest(password, salt):

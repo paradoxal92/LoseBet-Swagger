@@ -26,6 +26,7 @@ class Request:
     def __init__(self, environ):
         self.method = environ["REQUEST_METHOD"]
         self.path = environ["PATH_INFO"]
+        self.client_ip = environ.get("REMOTE_ADDR") or "unknown"
         self.authorization = environ.get("HTTP_AUTHORIZATION", "")
         self.data = {}
         self.id = None

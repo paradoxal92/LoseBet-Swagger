@@ -46,7 +46,10 @@ def login(r):
     password = r.data.get("password")
     now = int(time.time())
     r.db.execute("DELETE FROM login_failures WHERE expires<=?", (now,))
-    failures = r.db.execute("SELECT COUNT(*) FROM login_failures WHERE login=?", (name,)).fetchone()[0]
+    source = (name, r.client_ip)
+    failures = r.db.execute(
+        "SELECT COUNT(*) FROM login_failures WHERE login=? AND client_ip=?", source
+    ).fetchone()[0]
     if failures >= LOGIN_LIMIT:
         return Response({"error": "Слишком много попыток входа. Повторите позже"}, 429)
     row = r.db.execute("SELECT * FROM users WHERE login=?", (name,)).fetchone()
@@ -54,11 +57,11 @@ def login(r):
     check = digest(password if valid else "", row["salt"] if row else bytes(16))
     if not valid or not row or not hmac.compare_digest(row["digest"], check):
         expires = now + LOGIN_TIMEOUT
-        r.db.execute("INSERT INTO login_failures(login,expires) VALUES(?,?)", (name, expires))
+        r.db.execute("INSERT INTO login_failures(login,client_ip,expires) VALUES(?,?,?)", (*source, expires))
         if failures + 1 >= LOGIN_LIMIT:
-            r.db.execute("UPDATE login_failures SET expires=? WHERE login=?", (expires, name))
+            r.db.execute("UPDATE login_failures SET expires=? WHERE login=? AND client_ip=?", (expires, *source))
         return Response({"error": "Неверные данные входа"}, 401)
-    r.db.execute("DELETE FROM login_failures WHERE login=?", (name,))
+    r.db.execute("DELETE FROM login_failures WHERE login=? AND client_ip=?", source)
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     r.db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
